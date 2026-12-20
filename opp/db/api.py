@@ -36,7 +36,7 @@ def get_scoped_session(conf=None):
     if conf['db_connect']:
         try:
             engine = create_engine(conf['db_connect'])
-            session_factory = sessionmaker(engine, autocommit=True)
+            session_factory = sessionmaker(engine)
             return scoped_session(session_factory)
         except exc.NoSuchModuleError as e:
             sys.exit("Error: %s" % str(e))

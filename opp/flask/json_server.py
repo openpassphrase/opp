@@ -17,7 +17,7 @@ from datetime import timedelta
 import json
 
 
-from flask import Flask, g, request, _app_ctx_stack
+from flask import Flask, g, request
 
 from opp.api.v1 import base_handler, categories, fetch_all, items
 from opp.api.v1 import user as user_crud
@@ -130,7 +130,7 @@ def handle_fetchall():
     err = _enforce_content_type()
     if err:
         return err, 400
-    user = _app_ctx_stack.top.current_identity
+    user = g.current_identity
     handler = fetch_all.ResponseHandler(request, user, g.session)
     response = handler.respond()
     return _to_json(response)
@@ -143,7 +143,7 @@ def handle_categories():
     err = _enforce_content_type()
     if err:
         return err, 400
-    user = _app_ctx_stack.top.current_identity
+    user = g.current_identity
     handler = categories.ResponseHandler(request, user, g.session)
     # Set require_phrase to True for all methods except DELETE
     response = handler.respond(request.method != 'DELETE')
@@ -157,7 +157,7 @@ def handle_items():
     err = _enforce_content_type()
     if err:
         return err, 400
-    user = _app_ctx_stack.top.current_identity
+    user = g.current_identity
     handler = items.ResponseHandler(request, user, g.session)
     # Set require_phrase to True for all methods except DELETE
     response = handler.respond(request.method != 'DELETE')

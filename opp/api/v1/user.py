@@ -133,7 +133,7 @@ class ResponseHandler(bh.BaseResponseHandler):
             if user:
                 return {'result': 'success'}
             else:
-                raise bh.OppError("Unable to add user: '%s'" % u)
+                raise bh.OppError("Unable to update user: '%s'" % u)
         except bh.OppError as e:
             raise bh.OppError(e.error, e.desc, e.status, e.headers)
         except Exception:
@@ -169,10 +169,10 @@ class ResponseHandler(bh.BaseResponseHandler):
 
             user = api.user_get_by_username(self.session, u)
             if user:
-                bh.OppError("Unable to delete user: '%s'" % u)
+                raise bh.OppError("Unable to delete user: '%s'" % u)
             else:
                 return {'result': 'success'}
         except bh.OppError as e:
             raise bh.OppError(e.error, e.desc, e.status, e.headers)
         except Exception:
-            raise bh.OppError("Unable to delate user: '%s'" % u)
+            raise bh.OppError("Unable to delete user: '%s'" % u)

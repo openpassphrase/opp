@@ -285,6 +285,7 @@ def restore(config):  # pragma: no cover
                     conn.execute(ins)
                 except EOFError:
                     break
+    conn.commit()
 
     files = ["%s.pickle" % x.name for x in models.Base.metadata.sorted_tables]
     code, out, err = utils.execute("rm %s" % " ".join(files))
