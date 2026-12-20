@@ -23,6 +23,7 @@ import unittest
 SNIPPET = ("from opp.flask.json_server import app;"
            "print(int(app.config['EXP_DELTA'].total_seconds()))")
 DEFAULT_SECONDS = 300
+TWO_YEARS = 2 * 365 * 24 * 60 * 60
 
 
 class TestExpDeltaConfig(unittest.TestCase):
@@ -45,9 +46,15 @@ class TestExpDeltaConfig(unittest.TestCase):
     def test_valid_value(self):
         self.assertEqual(self._exp_delta_for("exp_delta = 60"), 60)
 
-    def test_zero_is_accepted_as_lower_bound(self):
-        # Only negative values are rejected, so 0 is taken literally
-        self.assertEqual(self._exp_delta_for("exp_delta = 0"), 0)
+    def test_bounds_are_inclusive(self):
+        self.assertEqual(self._exp_delta_for("exp_delta = 1"), 1)
+        self.assertEqual(self._exp_delta_for("exp_delta = %d" % TWO_YEARS),
+                         TWO_YEARS)
+
+    def test_zero_uses_default(self):
+        # A zero lifetime would issue tokens that are already expired
+        self.assertEqual(self._exp_delta_for("exp_delta = 0"),
+                         DEFAULT_SECONDS)
 
     def test_not_specified_uses_default(self):
         self.assertEqual(self._exp_delta_for(""), DEFAULT_SECONDS)
@@ -57,6 +64,9 @@ class TestExpDeltaConfig(unittest.TestCase):
                          DEFAULT_SECONDS)
 
     def test_too_large_uses_default(self):
+        self.assertEqual(self._exp_delta_for("exp_delta = %d" %
+                                             (TWO_YEARS + 1)),
+                         DEFAULT_SECONDS)
         self.assertEqual(self._exp_delta_for("exp_delta = %d" % (2 ** 31 + 1)),
                          DEFAULT_SECONDS)
 

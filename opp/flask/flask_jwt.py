@@ -27,6 +27,11 @@ __version__ = '0.3.2'
 
 logger = utils.getLogger(__name__)
 
+# Valid range, in seconds, for the lifetime of an access token (1 second
+# to 2 years)
+MIN_EXP_DELTA = 1
+MAX_EXP_DELTA = 2 * 365 * 24 * 60 * 60
+
 current_identity = LocalProxy(lambda: getattr(g,
                                               'current_identity', None))
 
@@ -55,7 +60,7 @@ def _default_jwt_payload_handler(identity, exp_delta=None):
     if exp_delta:
         try:
             exp_delta = int(exp_delta)
-            if exp_delta > pow(2, 31):
+            if not MIN_EXP_DELTA <= exp_delta <= MAX_EXP_DELTA:
                 exp_delta = current_app.config.get('EXP_DELTA')
                 logger.warning("Invalid value specified for 'exp_delta'. "
                                " Using default value: %s seconds." %

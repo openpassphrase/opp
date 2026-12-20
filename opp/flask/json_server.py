@@ -23,7 +23,8 @@ from opp.api.v1 import base_handler, categories, fetch_all, items
 from opp.api.v1 import user as user_crud
 from opp.common import opp_config, utils
 from opp.db import api
-from opp.flask.flask_jwt import JWT, jwt_required
+from opp.flask.flask_jwt import (JWT, MAX_EXP_DELTA, MIN_EXP_DELTA,
+                                 jwt_required)
 
 
 CONF = opp_config.OppConfig()
@@ -38,7 +39,7 @@ if CONF['secret_key'] == "default-insecure":
 try:
     if CONF['exp_delta']:
         exp_delta = int(CONF['exp_delta'])
-        if exp_delta < 0 or exp_delta > pow(2, 31):
+        if not MIN_EXP_DELTA <= exp_delta <= MAX_EXP_DELTA:
             LOG.warning("Invalid value specified for 'exp_delta' "
                         "config option. Defaulting to 300 seconds.")
             exp_delta = 300

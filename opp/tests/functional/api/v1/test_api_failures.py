@@ -263,8 +263,7 @@ class TestCase(BackendApiTest):
         data = dict(self._user_creds("fail_user"), phrase="123456")
         self._put(path, data)
 
-        data = dict(self._user_creds("fail_user"), new_username="",
-                    new_password="new_pw")
+        data = dict(self._user_creds("fail_user"), new_password="new_pw")
         with mock.patch('opp.api.v1.user.api.user_update',
                         side_effect=_boom):
             resp = self._post(path, data, 400)
@@ -300,8 +299,7 @@ class TestCase(BackendApiTest):
             calls.append(username)
             return orig(session, username) if len(calls) == 1 else None
 
-        update = dict(self._user_creds("ghost"), new_username="",
-                      new_password="new_pw")
+        update = dict(self._user_creds("ghost"), new_password="new_pw")
         with mock.patch('opp.api.v1.user.api.user_get_by_username',
                         side_effect=vanishing_user):
             resp = self._post(path, update, 400)

@@ -23,6 +23,7 @@ from opp.flask.json_server import app
 from . import BackendApiTest
 
 JSON = {'Content-Type': "application/json"}
+TWO_YEARS = 2 * 365 * 24 * 60 * 60
 
 
 class TestCase(BackendApiTest):
@@ -94,11 +95,17 @@ class TestCase(BackendApiTest):
         default = int(app.config['EXP_DELTA'].total_seconds())
         self.assertEqual(self._token_lifetime(), default)
 
+    def test_auth_exp_delta_bounds_are_inclusive(self):
+        self.assertEqual(self._token_lifetime(exp_delta=1), 1)
+        self.assertEqual(self._token_lifetime(exp_delta=TWO_YEARS), TWO_YEARS)
+
     def test_auth_exp_delta_invalid_falls_back_to_default(self):
         default = int(app.config['EXP_DELTA'].total_seconds())
-        # Too large, and not a number
-        self.assertEqual(self._token_lifetime(exp_delta=2 ** 31 + 1), default)
-        self.assertEqual(self._token_lifetime(exp_delta="soon"), default)
+        # Negative, too large, and not a number. (0 is treated as "not
+        # specified" and also gets the default.)
+        for value in (-100, 0, TWO_YEARS + 1, 2 ** 31 + 1, "soon"):
+            self.assertEqual(self._token_lifetime(exp_delta=value), default,
+                             "exp_delta: %r" % (value,))
 
     # -- Protected endpoint token validation --------------------------------
 

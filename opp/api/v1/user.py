@@ -32,11 +32,30 @@ class ResponseHandler(bh.BaseResponseHandler):
 
         :returns validated object or raises an error
         """
+        if obj == {}:
+            obj = ""
+        if not isinstance(obj, str):
+            raise bh.OppError("Input '%s' parameter must be a string!" % name)
         obj = obj.strip()
         if not obj:
             raise bh.OppError("Input '%s' parameter is empty!" % name)
 
         return obj
+
+    def _optional(self, obj, name):
+        """
+        Validate an optional string input object.
+
+        :param obj: input object; an empty dict means it was not supplied
+        :param name: input object name
+
+        :returns stripped string, empty if the object was not supplied
+        """
+        if obj == {}:
+            return ""
+        if not isinstance(obj, str):
+            raise bh.OppError("Input '%s' parameter must be a string!" % name)
+        return obj.strip()
 
     def _do_put(self, phrase):
         """
@@ -53,7 +72,8 @@ class ResponseHandler(bh.BaseResponseHandler):
                           'is_list': False,
                           'required': True},
                          {'name': "phrase",
-                          'is_list': False}]
+                          'is_list': False,
+                          'required': True}]
         payload_objects = self._check_payload(payload_dicts)
 
         u = self._validate(payload_objects[0], 'username')
@@ -105,8 +125,8 @@ class ResponseHandler(bh.BaseResponseHandler):
 
         u = self._validate(payload_objects[0], 'username')
         p = self._validate(payload_objects[1], 'password')
-        new_u = payload_objects[2].strip()
-        new_p = payload_objects[3].strip()
+        new_u = self._optional(payload_objects[2], 'new_username')
+        new_p = self._optional(payload_objects[3], 'new_password')
         if not (new_u or new_p):
             raise bh.OppError("at least one of: "
                               "[--new_username, --new_password] is required!")
