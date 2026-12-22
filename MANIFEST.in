@@ -1,2 +1,3 @@
 graft opp/flask/templates
 graft opp/flask/static
+include requirements.txt

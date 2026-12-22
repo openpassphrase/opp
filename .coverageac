@@ -1,3 +1,5 @@
 [run]
 omit =
     opp/tests/*
+patch =
+    subprocess
