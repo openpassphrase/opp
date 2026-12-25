@@ -114,7 +114,10 @@ class BaseResponseHandler(object):
         else:
             phrase = None
 
-        with self.session.begin():
+        # The session autobegins a transaction on first use (e.g. when the
+        # JWT identity is loaded), so commit explicitly rather than calling
+        # session.begin(), which would fail if a transaction already exists.
+        try:
             if self.request.method == "GET":
                 response = self._do_get(phrase)
             elif self.request.method == "PUT":
@@ -125,6 +128,10 @@ class BaseResponseHandler(object):
                 response = self._do_delete()
             else:
                 raise OppError("Method not supported!")
+            self.session.commit()
+        except BaseException:
+            self.session.rollback()
+            raise
 
         return response
 

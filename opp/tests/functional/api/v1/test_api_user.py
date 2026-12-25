@@ -49,6 +49,65 @@ class TestCase(BackendApiTest):
         data = self._delete(path, data)
         self.assertEqual(data['result'], "success")
 
+    def test_user_update_with_only_one_field(self):
+        self.hdrs = {'Content-Type': "application/json"}
+        path = '/v1/user'
+        creds = {"username": "one_field", "password": "pw1"}
+        self._put(path, dict(creds, phrase="123456"))
+
+        # Only a new password: new_username omitted entirely
+        data = self._post(path, dict(creds, new_password="pw2"))
+        self.assertEqual(data['result'], "success")
+        creds["password"] = "pw2"
+
+        # Only a new username: new_password omitted entirely
+        data = self._post(path, dict(creds, new_username="one_field2"))
+        self.assertEqual(data['result'], "success")
+        creds["username"] = "one_field2"
+
+        # Whitespace-only values count as not supplied
+        data = self._post(path, dict(creds, new_username="  ",
+                                     new_password="  "), 400)
+        self.assertIn("at least one of", data['error'])
+
+        # Neither supplied
+        data = self._post(path, creds, 400)
+        self.assertIn("at least one of", data['error'])
+
+        # Clean up
+        data = self._delete(path, creds)
+        self.assertEqual(data['result'], "success")
+
+    def test_user_non_string_inputs(self):
+        self.hdrs = {'Content-Type': "application/json"}
+        path = '/v1/user'
+        creds = {"username": "typed", "password": "pw1"}
+        self._put(path, dict(creds, phrase="123456"))
+
+        for field in ("new_username", "new_password"):
+            for bad in (5, None, True):
+                data = self._post(path, dict(creds, **{field: bad}), 400)
+                self.assertEqual(
+                    data['error'],
+                    "Input '%s' parameter must be a string!" % field,
+                    "%s=%r" % (field, bad))
+
+        data = self._put(path, {"username": 5, "password": "pw",
+                                "phrase": "123456"}, 400)
+        self.assertEqual(data['error'],
+                         "Input 'username' parameter must be a string!")
+
+        # The failed updates changed nothing
+        data = self._delete(path, creds)
+        self.assertEqual(data['result'], "success")
+
+    def test_user_missing_phrase(self):
+        self.hdrs = {'Content-Type': "application/json"}
+        data = self._put('/v1/user', {"username": "nophrase",
+                                      "password": "pw"}, 400)
+        self.assertEqual(data['error'],
+                         "Required payload object 'phrase' is missing!")
+
     def test_user_error_conditions(self):
         self.hdrs = {'Content-Type': "application/json"}
         path = '/v1/user'

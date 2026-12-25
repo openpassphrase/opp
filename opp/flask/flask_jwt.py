@@ -18,7 +18,7 @@ from functools import wraps
 
 import jwt
 
-from flask import current_app, request, jsonify, _app_ctx_stack
+from flask import current_app, request, jsonify, g
 from werkzeug.local import LocalProxy
 
 from opp.common import utils
@@ -27,7 +27,12 @@ __version__ = '0.3.2'
 
 logger = utils.getLogger(__name__)
 
-current_identity = LocalProxy(lambda: getattr(_app_ctx_stack.top,
+# Valid range, in seconds, for the lifetime of an access token (1 second
+# to 2 years)
+MIN_EXP_DELTA = 1
+MAX_EXP_DELTA = 2 * 365 * 24 * 60 * 60
+
+current_identity = LocalProxy(lambda: getattr(g,
                                               'current_identity', None))
 
 _jwt = LocalProxy(lambda: current_app.extensions['jwt'])
@@ -55,7 +60,7 @@ def _default_jwt_payload_handler(identity, exp_delta=None):
     if exp_delta:
         try:
             exp_delta = int(exp_delta)
-            if exp_delta > pow(2, 31):
+            if not MIN_EXP_DELTA <= exp_delta <= MAX_EXP_DELTA:
                 exp_delta = current_app.config.get('EXP_DELTA')
                 logger.warning("Invalid value specified for 'exp_delta'. "
                                " Using default value: %s seconds." %
@@ -193,7 +198,7 @@ def _jwt_required(realm):
     if identity is None:
         raise JWTError('Invalid JWT', 'User does not exist')
 
-    _app_ctx_stack.top.current_identity = identity
+    g.current_identity = identity
 
 
 def jwt_required(realm=None):

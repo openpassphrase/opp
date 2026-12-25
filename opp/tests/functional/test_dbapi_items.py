@@ -67,6 +67,9 @@ class TestCase(unittest.TestCase):
         conf = opp_config.OppConfig(self.conf_filepath)
         self.s = api.get_scoped_session(conf)
         self.u = api.user_get_by_username(self.s, "u")
+        # End the transaction autobegun by the read above, so that tests can
+        # open their own with self.s.begin()
+        self.s.commit()
 
     def tearDown(self):
         pass
@@ -198,8 +201,9 @@ class TestCase(unittest.TestCase):
         # Add another user and retrieve it
         utils.execute("opp-db --config_file %s add-user -uu2 -pp "
                       "--phrase=123456" % self.conf_filepath)
-        new_u = api.user_get_by_username(self.s, "u2")
-        self.assertEqual(new_u.username, "u2")
+        with self.s.begin():
+            new_u = api.user_get_by_username(self.s, "u2")
+            self.assertEqual(new_u.username, "u2")
 
         # Attempt to retrieve items with new user
         with self.s.begin():

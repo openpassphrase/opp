@@ -17,13 +17,14 @@ from datetime import timedelta
 import json
 
 
-from flask import Flask, g, request, _app_ctx_stack
+from flask import Flask, g, request
 
 from opp.api.v1 import base_handler, categories, fetch_all, items
 from opp.api.v1 import user as user_crud
 from opp.common import opp_config, utils
 from opp.db import api
-from opp.flask.flask_jwt import JWT, jwt_required
+from opp.flask.flask_jwt import (JWT, MAX_EXP_DELTA, MIN_EXP_DELTA,
+                                 jwt_required)
 
 
 CONF = opp_config.OppConfig()
@@ -38,7 +39,7 @@ if CONF['secret_key'] == "default-insecure":
 try:
     if CONF['exp_delta']:
         exp_delta = int(CONF['exp_delta'])
-        if exp_delta < 0 or exp_delta > pow(2, 31):
+        if not MIN_EXP_DELTA <= exp_delta <= MAX_EXP_DELTA:
             LOG.warning("Invalid value specified for 'exp_delta' "
                         "config option. Defaulting to 300 seconds.")
             exp_delta = 300
@@ -130,7 +131,7 @@ def handle_fetchall():
     err = _enforce_content_type()
     if err:
         return err, 400
-    user = _app_ctx_stack.top.current_identity
+    user = g.current_identity
     handler = fetch_all.ResponseHandler(request, user, g.session)
     response = handler.respond()
     return _to_json(response)
@@ -143,7 +144,7 @@ def handle_categories():
     err = _enforce_content_type()
     if err:
         return err, 400
-    user = _app_ctx_stack.top.current_identity
+    user = g.current_identity
     handler = categories.ResponseHandler(request, user, g.session)
     # Set require_phrase to True for all methods except DELETE
     response = handler.respond(request.method != 'DELETE')
@@ -157,7 +158,7 @@ def handle_items():
     err = _enforce_content_type()
     if err:
         return err, 400
-    user = _app_ctx_stack.top.current_identity
+    user = g.current_identity
     handler = items.ResponseHandler(request, user, g.session)
     # Set require_phrase to True for all methods except DELETE
     response = handler.respond(request.method != 'DELETE')
